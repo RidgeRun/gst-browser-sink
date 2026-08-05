@@ -104,3 +104,9 @@ Finally, the following variables are recommended to catch errors at runtime:
 ```bash
 G_DEBUG=fatal-warnings GST_TRACERS=leaks GST_DEBUG=2,rrbrowsersink:6,GST_TRACER:7
 ```
+
+## Documentation
+
+The official documentation is hosted on RidgeRun's Developer Wiki.
+
+[RidgeRun GStreamer Browser Sink](https://developer.ridgerun.com/wiki/index.php/RidgeRun_GStreamer_Browser_Sink)
