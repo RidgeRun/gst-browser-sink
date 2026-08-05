@@ -1,0 +1,13 @@
+/* Copyright (C) 2025-2026 RidgeRun, LLC (http://www.ridgerun.com)
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-RidgeRun-Proprietary
+ */
+
+#ifndef CONFIG_H
+#define CONFIG_H
+
+#define VERSION @VERSION@
+#define PACKAGE @PACKAGE@
+#define LICENSE @LICENSE@
+
+#endif /* CONFIG_H */

@@ -1,0 +1,30 @@
+{
+  "version": "0.2",
+  "words": [
+    "DESTDIR",
+    "Ddev",
+    "Dmaintainer",
+    "Dwerror",
+    "GStreamer",
+    "Libnice",
+    "Libsoup",
+    "RidgeRun",
+    "WHEP",
+    "autoplay",
+    "autovideosrc",
+    "buildtype",
+    "deepstream",
+    "gitlint",
+    "Jetson",
+    "libav",
+    "libgstreamer",
+    "libnice",
+    "libsoup",
+    "medooze",
+    "rrbrowsersink",
+    "ultrafast",
+    "videoconvert",
+    "whep",
+    "zerolatency"
+  ]
+}

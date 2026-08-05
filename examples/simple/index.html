@@ -1,0 +1,57 @@
+<!-- Copyright (C) 2025-2026 RidgeRun, LLC (http://www.ridgerun.com)
+     SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-RidgeRun-Proprietary -->
+
+<!doctype html>
+<html>
+    <head>
+        <meta charset="UTF-8" />
+        <title>RidgeRun GStreamer Browser Sink</title>
+        <style>
+            body {
+                background: #f8f9fa;
+                font-family: Arial, sans-serif;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                min-height: 100vh;
+            }
+            .browser-video {
+                width: 100%;
+                max-width: 640px;
+                margin-top: 40px;
+                box-shadow: 0 4px 24px rgba(0, 0, 0, 0.12);
+                border-radius: 8px;
+                background: #000;
+            }
+            .page-title {
+                margin-top: 40px;
+                font-size: 2rem;
+                font-weight: 600;
+                text-align: center;
+            }
+        </style>
+    </head>
+    <body>
+        <h1 class="page-title">RidgeRun GStreamer Browser Sink</h1>
+        <video
+            autoplay
+            playsinline
+            controls
+            class="browser-video"
+            id="camera"
+        ></video>
+
+        <script type="module">
+            import { RrBrowserSink } from "./rrbrowsersink.js";
+
+            const rbs = new RrBrowserSink();
+            // README!
+            // You want to replace the localhost IP address by the
+            // actual LAN IP address if you plan to view the stream
+            // from another device in the local network.
+            const url = "http://127.0.0.1:8080/endpoint";
+            const id = "camera";
+            rbs.connect(id, url);
+        </script>
+    </body>
+</html>

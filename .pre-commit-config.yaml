@@ -1,0 +1,63 @@
+default_stages:
+    - pre-commit
+    - pre-push
+    - pre-merge-commit
+
+default_install_hook_types:
+    - pre-commit
+    - pre-push
+    - pre-merge-commit
+    - commit-msg
+
+repos:
+    - repo: https://github.com/RidgeRun/pre-commit-rip0003-commit-msg
+      rev: 59dc42c
+      hooks:
+          - id: rip0003-commit-msg
+          - id: rip0003-mainline-pre-push
+    - repo: https://github.com/RidgeRun/pre-commit-rip0005-gitflow
+      rev: 8c628fc
+      hooks:
+          - id: rip0005-gitflow
+    - repo: https://github.com/streetsidesoftware/cspell-cli
+      rev: v9.2.0
+      hooks:
+          - id: cspell
+            name: check spelling on markdown files
+            args:
+                - "**/*.md"
+                - --no-must-find-files
+                - --files
+          - id: cspell
+            name: check spelling on commit messages
+            args:
+                - --no-must-find-files
+                - --no-progress
+                - --no-summary
+                - --files
+                - .git/COMMIT_EDITMSG
+            stages: [commit-msg]
+            always_run: true
+    - repo: https://github.com/pre-commit/mirrors-prettier
+      rev: v3.1.0
+      hooks:
+          - id: prettier
+            types: [markdown]
+            additional_dependencies:
+                - prettier@3.1.0
+            args: [--write]
+    - repo: https://github.com/pre-commit/pre-commit-hooks
+      rev: v6.0.0
+      hooks:
+          - id: check-merge-conflict
+    - repo: https://github.com/pre-commit/mirrors-clang-format
+      rev: v21.1.2
+      hooks:
+          - id: clang-format
+            types_or: [c, c++]
+            args: [--style=file, -i]
+    - repo: https://github.com/pocc/pre-commit-hooks
+      rev: v1.3.5
+      hooks:
+          - id: clang-tidy
+            args: [-p=builddir]

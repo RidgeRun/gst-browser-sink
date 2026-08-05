@@ -1,0 +1,4 @@
+# Copyright (C) 2025-2026 RidgeRun, LLC (http://www.ridgerun.com)
+# SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-RidgeRun-Proprietary
+
+option('dev', type : 'combo', choices : ['true', 'false', 'lax'], value : 'false', yield : true, description: 'Enable development mode')

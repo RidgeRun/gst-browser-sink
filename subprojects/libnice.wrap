@@ -1,0 +1,4 @@
+[wrap-git]
+url = https://gitlab.freedesktop.org/libnice/libnice
+revision = ae3eb16fd7d1237353bf64e899c612b8a63bca8a
+depth = 1

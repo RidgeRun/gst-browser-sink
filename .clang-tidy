@@ -1,0 +1,19 @@
+WarningsAsErrors: '*'
+Checks: >
+  google-*,bugprone-*,cert-*,clang-*,concurrency-*,
+  cppcoreguidelines-*,hicpp-*,misc-*,modernize-*,
+  performance-*,portability-*,readability-*,
+  -bugprone-easily-swappable-parameters,
+  -bugprone-casting-through-void,
+  -cppcoreguidelines-pro-type-cstyle-cast,
+  -modernize-use-trailing-return-type,
+  -modernize-use-nullptr,
+  -misc-include-cleaner,
+  -misc-header-include-cycle,
+  -hicpp-use-nullptr,
+  -cppcoreguidelines-macro-to-enum,
+  -modernize-macro-to-enum
+CheckOptions:
+  - key: readability-function-cognitive-complexity.Threshold
+    value: '70'
+FormatStyle: 'file'

@@ -1,0 +1,21 @@
+BasedOnStyle: GNU
+IndentWidth: 2
+TabWidth: 8
+UseTab: Never
+ColumnLimit: 80
+
+BreakBeforeBraces: Custom
+BraceWrapping:
+    AfterCaseLabel: false
+    AfterControlStatement: false
+    AfterStruct: true
+    AfterClass: true
+    AfterEnum: true
+    AfterFunction: true
+
+AlignAfterOpenBracket: DontAlign
+ContinuationIndentWidth: 4
+
+IndentCaseLabels: true
+
+IndentPPDirectives: None
