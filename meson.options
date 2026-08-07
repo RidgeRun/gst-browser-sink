@@ -2,3 +2,4 @@
 # SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-RidgeRun-Proprietary
 
 option('dev', type : 'combo', choices : ['true', 'false', 'lax'], value : 'false', yield : true, description: 'Enable development mode')
+option('libsoup', type : 'combo', choices : ['auto', '3', '2'], value : 'auto', description: 'libsoup API version to use')

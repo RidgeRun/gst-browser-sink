@@ -12,6 +12,22 @@
 
 #include "sdp.h"
 
+#if SOUP_3
+typedef SoupServerMessage SoupMsg;
+#else
+typedef SoupMessage SoupMsg;
+#endif
+
+static const gchar *gst_rr_browser_sink_message_get_method (SoupMsg *msg);
+static SoupMessageHeaders *gst_rr_browser_sink_message_get_response_headers (
+    SoupMsg *msg);
+static SoupMessageBody *gst_rr_browser_sink_message_get_request_body (
+    SoupMsg *msg);
+static void gst_rr_browser_sink_message_set_response (SoupMsg *msg,
+    const char *content_type, SoupMemoryUse use, char *body, gsize length);
+static void gst_rr_browser_sink_message_set_status (
+    SoupMsg *msg, guint status, const char *reason_phrase);
+
 #define GST_RR_TYPE_BROWSER_SINK gst_rr_browser_sink_get_type ()
 
 // NOLINTBEGIN
@@ -40,12 +56,20 @@ static void gst_rr_browser_sink_candidate_gathering_done (
     NiceAgent *agent, guint stream_id, GstRrBrowserSink *self);
 static void gst_rr_browser_sink_component_state_changed (NiceAgent *agent,
     guint stream_id, guint component_id, guint state, GstRrBrowserSink *self);
+
+#if SOUP_3
 static void gst_rr_browser_sink_handle_request (SoupServer *server,
-    SoupServerMessage *msg, const char *path, GHashTable *query,
+    SoupMsg *msg, const char *path, GHashTable *query, GstRrBrowserSink *self);
+static void gst_rr_browser_sink_serve_path (SoupServer *server, SoupMsg *msg,
+    const char *path, GHashTable *query, GstRrBrowserSink *self);
+#else
+static void gst_rr_browser_sink_handle_request (SoupServer *server,
+    SoupMsg *msg, const char *path, GHashTable *query,
+    SoupClientContext *context, GstRrBrowserSink *self);
+static void gst_rr_browser_sink_serve_path (SoupServer *server, SoupMsg *msg,
+    const char *path, GHashTable *query, SoupClientContext *context,
     GstRrBrowserSink *self);
-static void gst_rr_browser_sink_serve_path (SoupServer *server,
-    SoupServerMessage *msg, const char *path, GHashTable *query,
-    GstRrBrowserSink *self);
+#endif
 static gchar *gst_rr_browser_sink_generate_answer (
     GstRrBrowserSink *self, const gchar *remote_sdp);
 static void gst_rr_browser_sink_wait_for_candidates (GstRrBrowserSink *self);
@@ -227,6 +251,7 @@ gst_rr_browser_sink_create_bin (GstRrBrowserSink *self)
 
   g_return_val_if_fail (self, FALSE);
 
+#if SOUP_3
   element = gst_parse_bin_from_description_full (" name=bin \
         rtpbin name=rtpbin latency=0 \
         dtlssrtpenc is-client=false name=enc connection-id=rrbrowsersink \
@@ -242,6 +267,24 @@ gst_rr_browser_sink_create_bin (GstRrBrowserSink *self)
         " DTLSDEC_NAME ".rtcp_src ! queue ! \
         rtpbin.recv_rtcp_sink_0",
       TRUE, NULL, (GstParseFlags)GST_PARSE_FLAG_FATAL_ERRORS, &error);
+#else
+  element = gst_parse_bin_from_description_full (" name=bin \
+        rtpbin name=rtpbin latency=0 \
+        dtlssrtpenc is-client=false name=enc connection-id=rrbrowsersink \
+        dtlssrtpdec name=" DTLSDEC_NAME " connection-id=rrbrowsersink \
+        rtph264pay name=" PAYLOADER_NAME " \
+        ! rtpbin.send_rtp_sink_0              \
+        rtpbin.send_rtp_src_0 ! queue ! enc.rtp_sink_0 \
+        rtpbin.send_rtcp_src_0 ! queue ! enc.rtcp_sink_0 \
+        enc. ! queue ! nicesink async=false \
+        sync=false max-lateness=-1 qos=false name=" NICESINK_NAME " \
+        nicesrc name=" NICESRC_NAME " ! \
+        queue ! " DTLSDEC_NAME ". \
+        " DTLSDEC_NAME ".rtcp_src ! queue ! \
+        rtpbin.recv_rtcp_sink_0",
+      TRUE, NULL, (GstParseFlags)GST_PARSE_FLAG_FATAL_ERRORS, &error);
+
+#endif
 
   if (!element || error) {
     goto error;
@@ -729,10 +772,72 @@ gst_rr_browser_sink_component_state_changed (NiceAgent *agent, guint stream_id,
   }
 }
 
+static const gchar *
+gst_rr_browser_sink_message_get_method (SoupMsg *msg)
+{
+#if SOUP_3
+  return soup_server_message_get_method (msg);
+#else
+  return msg->method;
+#endif
+}
+
+static SoupMessageHeaders *
+gst_rr_browser_sink_message_get_response_headers (SoupMsg *msg)
+{
+#if SOUP_3
+  return soup_server_message_get_response_headers (msg);
+#else
+  return msg->response_headers;
+#endif
+}
+
+static SoupMessageBody *
+gst_rr_browser_sink_message_get_request_body (SoupMsg *msg)
+{
+#if SOUP_3
+  return soup_server_message_get_request_body (msg);
+#else
+  return msg->request_body;
+#endif
+}
+
+static void
+gst_rr_browser_sink_message_set_response (SoupMsg *msg,
+    const char *content_type, SoupMemoryUse use, char *body, gsize length)
+{
+#if SOUP_3
+  soup_server_message_set_response (msg, content_type, use, body, length);
+#else
+  soup_message_set_response (msg, content_type, use, body, length);
+#endif
+}
+
+static void
+gst_rr_browser_sink_message_set_status (
+    SoupMsg *msg, guint status, const char *reason_phrase)
+{
+#if SOUP_3
+  soup_server_message_set_status (msg, status, reason_phrase);
+#else
+  (void)reason_phrase;
+  soup_message_set_status (msg, status);
+#endif
+}
+
+#if SOUP_3
 static void
 gst_rr_browser_sink_serve_path (SoupServer *server, SoupServerMessage *msg,
     const char *path, GHashTable *query, GstRrBrowserSink *self)
 {
+#else
+static void
+gst_rr_browser_sink_serve_path (SoupServer *server, SoupMsg *msg,
+    const char *path, GHashTable *query, SoupClientContext *context,
+    GstRrBrowserSink *self)
+{
+#endif
+
   const gchar *method = NULL;
   const gchar *retmsg = NULL;
   SoupStatus status = SOUP_STATUS_NONE;
@@ -749,8 +854,7 @@ gst_rr_browser_sink_serve_path (SoupServer *server, SoupServerMessage *msg,
   (void)server;
   (void)path;
   (void)query;
-
-  method = soup_server_message_get_method (msg);
+  method = gst_rr_browser_sink_message_get_method (msg);
 
   if (g_strcmp0 (method, "GET")) {
     goto unsupported_method;
@@ -795,9 +899,8 @@ gst_rr_browser_sink_serve_path (SoupServer *server, SoupServerMessage *msg,
   content_type = guess ? g_content_type_get_mime_type (guess)
                        : g_strdup ("application/octet-stream");
 
-  soup_server_message_set_response (
+  gst_rr_browser_sink_message_set_response (
       msg, content_type, SOUP_MEMORY_TAKE, data, len);
-
   g_free (content_type);
   g_free (guess);
 
@@ -814,17 +917,24 @@ out:
   }
   g_free (full_path);
   g_free (full_serve_path);
-  soup_server_message_set_status (msg, status, retmsg);
+  gst_rr_browser_sink_message_set_status (msg, status, retmsg);
   return;
 
 unsupported_method:
-  soup_server_message_set_status (
+  gst_rr_browser_sink_message_set_status (
       msg, SOUP_STATUS_METHOD_NOT_ALLOWED, "Unsupported method");
 }
 
+#if SOUP_3
 static void
 gst_rr_browser_sink_handle_request (SoupServer *server, SoupServerMessage *msg,
     const char *path, GHashTable *query, GstRrBrowserSink *self)
+#else
+static void
+gst_rr_browser_sink_handle_request (SoupServer *server, SoupMsg *msg,
+    const char *path, GHashTable *query, SoupClientContext *context,
+    GstRrBrowserSink *self)
+#endif
 {
   const gchar *method = NULL;
   SoupMessageHeaders *headers = NULL;
@@ -836,15 +946,17 @@ gst_rr_browser_sink_handle_request (SoupServer *server, SoupServerMessage *msg,
 
   g_mutex_lock (&self->request_mutex);
 
-  method = soup_server_message_get_method (msg);
+  method = gst_rr_browser_sink_message_get_method (msg);
+
   GST_DEBUG_OBJECT (self, "received %s request", method);
 
-  headers = soup_server_message_get_response_headers (msg);
+  headers = gst_rr_browser_sink_message_get_response_headers (msg);
+
   soup_message_headers_append (headers, "Access-Control-Allow-Origin", "*");
 
   if (!g_strcmp0 (method, "POST")) {
     gchar *local_sdp = NULL;
-    SoupMessageBody *body = soup_server_message_get_request_body (msg);
+    SoupMessageBody *body = gst_rr_browser_sink_message_get_request_body (msg);
     const gchar *remote_sdp = body->data;
 
     GST_DEBUG_OBJECT (self, "Remote SDP:\n%s", remote_sdp);
@@ -854,18 +966,18 @@ gst_rr_browser_sink_handle_request (SoupServer *server, SoupServerMessage *msg,
     soup_message_headers_append (headers, "Location", self->active_endpoint);
 
     if (!gst_rr_browser_sink_prepare_session (self)) {
-      soup_server_message_set_status (
+      gst_rr_browser_sink_message_set_status (
           msg, SOUP_STATUS_INTERNAL_SERVER_ERROR, "Unable to prepare stream");
       goto out;
     }
 
     local_sdp = gst_rr_browser_sink_generate_answer (self, remote_sdp);
     if (local_sdp) {
-      soup_server_message_set_status (msg, SOUP_STATUS_CREATED, NULL);
-      soup_server_message_set_response (msg, "application/sdp",
+      gst_rr_browser_sink_message_set_status (msg, SOUP_STATUS_CREATED, NULL);
+      gst_rr_browser_sink_message_set_response (msg, "application/sdp",
           SOUP_MEMORY_TAKE, local_sdp, strlen (local_sdp));
     } else {
-      soup_server_message_set_status (
+      gst_rr_browser_sink_message_set_status (
           msg, SOUP_STATUS_NOT_ACCEPTABLE, "Not acceptable");
     }
 
@@ -876,10 +988,9 @@ gst_rr_browser_sink_handle_request (SoupServer *server, SoupServerMessage *msg,
         headers, "Access-Control-Allow-Headers", "Content-Type");
     soup_message_headers_append (
         headers, "Access-Control-Allow-Methods", "POST, OPTIONS, PATCH");
-
-    soup_server_message_set_status (msg, SOUP_STATUS_NO_CONTENT, NULL);
+    gst_rr_browser_sink_message_set_status (msg, SOUP_STATUS_NO_CONTENT, NULL);
   } else if (!g_strcmp0 (method, "PATCH")) {
-    soup_server_message_set_status (
+    gst_rr_browser_sink_message_set_status (
         msg, SOUP_STATUS_METHOD_NOT_ALLOWED, "Unprocessable Content");
   }
 

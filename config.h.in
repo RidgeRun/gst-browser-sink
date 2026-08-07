@@ -9,5 +9,6 @@
 #define VERSION @VERSION@
 #define PACKAGE @PACKAGE@
 #define LICENSE @LICENSE@
+#mesondefine SOUP_3
 
 #endif /* CONFIG_H */
