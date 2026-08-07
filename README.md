@@ -38,7 +38,6 @@ In debian-based systems you can run:
 sudo apt install \
   pkg-config \
   libgstreamer1.0-dev \
-  libsoup-3.0-dev \
   libnice-dev \
   libssl-dev \
   gstreamer1.0-plugins-base \
@@ -49,6 +48,20 @@ sudo apt install \
   gstreamer1.0-nice \
   gstreamer1.0-tools gstreamer1.0-x \
   ninja-build build-essential
+```
+
+The required libsoup package depends on the Ubuntu version.
+
+For Ubuntu 22.04 or newer, install libsoup-3.0-dev:
+
+```bash
+sudo apt install libsoup-3.0-dev
+```
+
+For Ubuntu 20.04 or older, install libsoup2.4-dev:For ubuntu 20.04 and older
+
+```bash
+sudo apt install libsoup2.4-dev
 ```
 
 Meson needs to be installed via PIP:
